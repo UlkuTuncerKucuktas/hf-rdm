@@ -1,70 +1,77 @@
 # hf-rdm
 
-Read records of InvenioRDM repositories, such as Aperta and Zenodo, and upload and publish there, with the unchanged Hugging Face libraries.
+Keep models and datasets in an InvenioRDM repository, such as Aperta or Zenodo, and push, pull and publish them with the unchanged Hugging Face libraries.
+
+## 1. Install
 
 ```bash
-pip install .
+pip install git+https://github.com/UlkuTuncerKucuktas/hf-rdm
 export HF_RDM=1
 ```
 
-In a notebook the variable cannot be set in time. There `hf_rdm.on()` goes in the first cell, before a Hugging Face library is imported.
+`HF_RDM=1` switches it on. In a notebook, `hf_rdm.on()` in the first cell does the same, before a Hugging Face library is imported.
 
-```python
-from datasets import load_dataset
-from transformers import AutoTokenizer
+## 2. Add your key
 
-AutoTokenizer.from_pretrained("zenodo/20337937")
-load_dataset("aperta/303981", data_files="STI_Knowledge_Attitudes_Medical_Students_Data.csv")
+Make a token in your account at the repository, at `<its address>/account/settings/applications/tokens/new/`, and give it next to the repository's address. It goes nowhere else. Pulling a published record needs no key.
+
+```bash
+export HF_RDM_TOKENS="https://aperta.ulakbim.gov.tr=<your token>"
 ```
 
-`hf download aperta/304005 --repo-type dataset` works the same way.
+## 3. Add a repository
 
-A repo name is `aperta/<record id>`, `zenodo/<record id>`, or a DOI of theirs such as `10.48623/aperta.304004`. The id or DOI of one version stays on that version. The one that all versions of a record share gives the newest.
-
-Another InvenioRDM repository is added without a change to the package. Say what its names start with, a short name you choose or its DOI prefix, and give its address:
+Aperta and Zenodo are known as `aperta` and `zenodo`. Any other InvenioRDM repository gets a short name you choose, and its DOI prefix if you want to name its records by DOI:
 
 ```bash
 export HF_RDM_SITES="tuwien=https://researchdata.tuwien.ac.at 10.48436=https://researchdata.tuwien.ac.at"
 ```
 
-Then `tuwien/f8tjt-k8y11` and `10.48436/f8tjt-k8y11` are the same record. A running script adds one with `SITES["tuwien"] = "https://researchdata.tuwien.ac.at"`, after `from hf_rdm.invenio import SITES`.
-
-Every other name goes to huggingface.co as before, so one script can load a base model from the Hub and a record from Aperta. While the switch is on, files from the Hub come as plain downloads, without Xet.
-
-An upload goes into a draft. It needs a token of your account at the repository, given next to the repository's address. This example uses Zenodo Sandbox, Zenodo's site for tests. Upload was tried there and on Aperta:
-
-```bash
-export HF_RDM_SITES="sandbox=https://sandbox.zenodo.org"
-export HF_RDM_TOKENS="https://sandbox.zenodo.org=<your token>"
-```
+## 4. Push a model
 
 ```python
-tokenizer.push_to_hub("sandbox/my-bert")
+model.push_to_hub("aperta/my-bert")
+tokenizer.push_to_hub("aperta/my-bert")
 ```
 
-`my-bert` is the title of the draft. Your draft with that title is filled, or a new one is made, and the answer names it by its id, such as `sandbox/650413`. With the token, the draft is read under either name like any record. A later upload replaces a file, `delete_file` removes one, and `delete_repo` discards the draft. A draft cannot be private and has no pull requests. The token goes only to the address it stands next to.
+This fills a draft titled `my-bert`, a new one or your draft with that title, and prints its id, such as `aperta/304123`. Nobody else sees a draft. `Dataset.push_to_hub`, `upload_folder` and `hf upload` work the same way. A later push replaces a file, and `delete_repo` discards the draft. The files wait in the folder `hf-rdm` of the Hugging Face cache until they are sent, so a push needs that much free disk.
 
-A file waits in the folder `hf-rdm` of the Hugging Face cache until its commit, so an upload needs that much free disk. A commit is not all or nothing: if it stops half way, the draft keeps what arrived, and the same call again sends the files once more from that folder.
+## 5. Pull a model
 
-Publishing is a call of its own, because it cannot be taken back:
+```python
+model = AutoModel.from_pretrained("aperta/my-bert")
+```
+
+With your key this reads your draft, by its title or by its id. Once it is published, anyone reads it by its id or its DOI, without a key:
+
+```python
+AutoModel.from_pretrained("aperta/304123")
+AutoTokenizer.from_pretrained("10.48623/aperta.304123")
+load_dataset("aperta/303981", data_files="STI_Knowledge_Attitudes_Medical_Students_Data.csv")
+```
+
+`hf download aperta/304005 --repo-type dataset` works too. Every name that is not a repository's goes to huggingface.co as before.
+
+## 6. Publish
+
+Publishing cannot be taken back, so it is a call of its own. It returns the DOI.
 
 ```python
 import hf_rdm
 
-hf_rdm.publish("sandbox/my-bert", creators=["Yılmaz, Ayşe"], license="cc-by-4.0", publisher="Zenodo")
-```
-
-It returns the DOI. A creator written as `Family, Given` is a person, any other name is an organisation. Every other field is given under the name the repository itself uses, and when one is missing the repository says which. A name that is not a Python word goes in `fields`. Aperta, for example, also asks for a science branch:
-
-```python
 hf_rdm.publish(
     "aperta/my-bert",
     creators=["Yılmaz, Ayşe"],
+    license="cc-by-4.0",
     publisher="Aperta",
     fields={"custom_fields.aperta:science_branches": [{"id": "sub_991"}]},
 )
 ```
 
-`hf_rdm.choices("aperta", "aperta:science_branches", "dil")` lists the ids such a field allows, with their titles. A published record takes no more files.
+A creator written as `Family, Given` is a person, any other name is an organisation. Every other field has the name the repository itself uses, and a name that is not a Python word goes in `fields`. When a field is missing, the repository says which, and nothing is published. `hf_rdm.choices("aperta", "aperta:science_branches", "dil")` lists the ids such a field allows.
 
-The tests read from Aperta, Zenodo, TU Wien and the Hub: `pip install pytest transformers datasets`, then `HF_RDM=1 pytest`. With a token for `https://sandbox.zenodo.org` in `HF_RDM_TOKENS`, they also fill drafts there and discard them.
+## What was tried
+
+Pulling from Aperta, Zenodo and TU Wien. Pushing into drafts on Aperta and on Zenodo Sandbox, Zenodo's site for tests. Publishing on both: the ten records of [aperta-model-repository](https://github.com/UlkuTuncerKucuktas/aperta-model-repository) were filled and published on Aperta with it. A published record takes no more files, and a new version of one is not built yet.
+
+The tests read from Aperta, Zenodo, TU Wien and the Hub: `pip install pytest transformers datasets`, then `HF_RDM=1 pytest`. With a Zenodo Sandbox token in `HF_RDM_TOKENS` they also fill drafts there and discard them.

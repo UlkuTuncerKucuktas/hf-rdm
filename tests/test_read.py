@@ -12,6 +12,10 @@ def test_a_file_from_aperta():
     assert hashlib.md5(open(path, "rb").read()).hexdigest() == "c27354ed4b0342e28ab51bfb1abf449e"
 
 
+def test_a_doi_names_the_record():
+    assert HfApi().dataset_info("10.48623/aperta.304004").sha == HfApi().dataset_info("aperta/304004").sha
+
+
 def test_what_is_missing_or_restricted():
     with pytest.raises(EntryNotFoundError):
         hf_hub_download("aperta/304005", "nothing.bin", repo_type="dataset")

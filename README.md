@@ -17,7 +17,7 @@ load_dataset("aperta/303981", data_files="STI_Knowledge_Attitudes_Medical_Studen
 
 `hf download aperta/304005 --repo-type dataset` works the same way.
 
-A repo name is `aperta/<record id>` or `zenodo/<record id>`. The id of one version stays on that version. The id that all versions of a record share gives the newest one. Another InvenioRDM repository is one more line in `SITES` in `hf_rdm/invenio.py`.
+A repo name is `aperta/<record id>`, `zenodo/<record id>`, or a DOI of theirs such as `10.48623/aperta.304004`. The id or DOI of one version stays on that version. The one that all versions of a record share gives the newest. Another InvenioRDM repository is its short name and its DOI prefix in `SITES` in `hf_rdm/invenio.py`.
 
 It only reads for now. While the switch is on, the libraries reach these repositories and not huggingface.co.
 

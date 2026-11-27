@@ -2,7 +2,12 @@ import time
 
 from huggingface_hub import get_session
 
-SITES = {"aperta": "https://aperta.ulakbim.gov.tr", "zenodo": "https://zenodo.org"}
+SITES = {
+    "aperta": "https://aperta.ulakbim.gov.tr",
+    "10.48623": "https://aperta.ulakbim.gov.tr",
+    "zenodo": "https://zenodo.org",
+    "10.5281": "https://zenodo.org",
+}
 loaded = {}
 
 
@@ -14,9 +19,16 @@ def load(repo):
     # The repositories allow 133 calls a minute, so an answer is kept for ten seconds.
     if repo in loaded and time.monotonic() - loaded[repo][0] < 10:
         return loaded[repo][1]
-    name, id = repo.split("/")
-    answer = get_session().get(
-        f"{SITES[name]}/api/records/{id}", headers={"Accept": "application/vnd.inveniordm.v1+json"}, timeout=10
+    session = get_session()
+    first, id = repo.split("/")
+    site = SITES[first]
+    if first.startswith("10."):
+        # <site>/doi/<doi> leads to the page of the record, <site>/records/<id>.
+        page = session.head(f"{site}/doi/{repo}", timeout=10)
+        page.raise_for_status()
+        id = page.url.path.split("/")[-1]
+    answer = session.get(
+        f"{site}/api/records/{id}", headers={"Accept": "application/vnd.inveniordm.v1+json"}, timeout=10
     )
     answer.raise_for_status()
     found = answer.json()

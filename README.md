@@ -7,6 +7,8 @@ pip install .
 export HF_RDM=1
 ```
 
+In a notebook the variable cannot be set in time. There `hf_rdm.on()` goes in the first cell, before a Hugging Face library is imported.
+
 ```python
 from datasets import load_dataset
 from transformers import AutoTokenizer

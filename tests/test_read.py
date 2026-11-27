@@ -1,4 +1,7 @@
 import hashlib
+import os
+import subprocess
+import sys
 
 import pytest
 from datasets import load_dataset
@@ -59,3 +62,10 @@ def test_a_hub_model_while_the_switch_is_on():
 
 def test_the_values_a_field_allows():
     assert "sub_991" in hf_rdm.choices("aperta", "custom_fields.aperta:science_branches", "Doğal Dil")
+
+
+def test_the_switch_from_inside_python():
+    code = "import hf_rdm; hf_rdm.on(); import huggingface_hub as hub; print(hub.HfApi().dataset_info('aperta/304005').sha)"
+    outside = {key: value for key, value in os.environ.items() if key not in ("HF_RDM", "HF_ENDPOINT")}
+    done = subprocess.run([sys.executable, "-c", code], env=outside, capture_output=True, text=True)
+    assert len(done.stdout.strip()) == 40

@@ -6,6 +6,8 @@ from huggingface_hub import HfApi, HfFileSystem, hf_hub_download
 from huggingface_hub.errors import EntryNotFoundError, GatedRepoError, RepositoryNotFoundError
 from transformers import AutoTokenizer
 
+from hf_rdm.invenio import SITES
+
 
 def test_a_file_from_aperta():
     path = hf_hub_download("aperta/304005", "Supplementary Material.pdf", repo_type="dataset")
@@ -40,6 +42,13 @@ def test_a_tokenizer_from_zenodo():
 def test_a_csv_from_aperta():
     csv = "STI_Knowledge_Attitudes_Medical_Students_Data.csv"
     assert load_dataset("aperta/303981", data_files=csv, split="train").num_rows == 167
+
+
+def test_a_site_added_while_running():
+    SITES["tuwien"] = "https://researchdata.tuwien.ac.at"
+    SITES["10.48436"] = "https://researchdata.tuwien.ac.at"
+    assert load_dataset("tuwien/f8tjt-k8y11", data_files="armstate_labeled.csv", split="train").num_rows == 100
+    assert HfApi().dataset_info("10.48436/f8tjt-k8y11").sha == HfApi().dataset_info("tuwien/f8tjt-k8y11").sha
 
 
 def test_a_hub_model_while_the_switch_is_on():

@@ -1,3 +1,4 @@
+import os
 import time
 
 from huggingface_hub import get_session
@@ -8,6 +9,9 @@ SITES = {
     "zenodo": "https://zenodo.org",
     "10.5281": "https://zenodo.org",
 }
+for added in os.environ.get("HF_RDM_SITES", "").split():
+    first, site = added.split("=")
+    SITES[first] = site.rstrip("/")
 loaded = {}
 
 

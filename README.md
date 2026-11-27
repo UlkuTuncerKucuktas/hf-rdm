@@ -63,6 +63,6 @@ hf_rdm.publish(
 )
 ```
 
-A published record takes no more files.
+`hf_rdm.choices("aperta", "aperta:science_branches", "dil")` lists the ids such a field allows, with their titles. A published record takes no more files.
 
 The tests read from Aperta, Zenodo, TU Wien and the Hub: `pip install pytest transformers datasets`, then `HF_RDM=1 pytest`. With a token for `https://sandbox.zenodo.org` in `HF_RDM_TOKENS`, they also fill drafts there and discard them.

@@ -154,6 +154,13 @@ def discard(repo):
     loaded.clear()
 
 
+def choices(first, name, text=""):
+    # A list has the name of its field, with or without the section in front.
+    url = f"{SITES[first]}/api/vocabularies/{name.rpartition('.')[2]}"
+    found = ask("GET", url, params={"q": text, "size": 25}).json()
+    return {hit["id"]: hit["title_l10n"] for hit in found["hits"]["hits"]}
+
+
 def publish(repo, creators, license=None, fields=None, **more):
     record = load(repo)
     if not record["draft"]:

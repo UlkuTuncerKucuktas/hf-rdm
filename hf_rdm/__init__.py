@@ -5,3 +5,9 @@ def publish(repo, creators, license=None, fields=None, **more):
     from . import invenio
 
     return invenio.publish(repo, creators, license, fields, **more)
+
+
+def choices(first, name, text=""):
+    from . import invenio
+
+    return invenio.choices(first, name, text)

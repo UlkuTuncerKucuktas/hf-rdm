@@ -6,6 +6,7 @@ from huggingface_hub import HfApi, HfFileSystem, hf_hub_download
 from huggingface_hub.errors import EntryNotFoundError, GatedRepoError, RepositoryNotFoundError
 from transformers import AutoTokenizer
 
+import hf_rdm
 from hf_rdm.invenio import SITES
 
 
@@ -54,3 +55,7 @@ def test_a_site_added_while_running():
 def test_a_hub_model_while_the_switch_is_on():
     tokenizer = AutoTokenizer.from_pretrained("hf-internal-testing/tiny-random-bert")
     assert tokenizer("Merhaba Aperta")["input_ids"]
+
+
+def test_the_values_a_field_allows():
+    assert "sub_991" in hf_rdm.choices("aperta", "custom_fields.aperta:science_branches", "Doğal Dil")

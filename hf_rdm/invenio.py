@@ -152,3 +152,41 @@ def discard(repo):
     for name in [name for name, id in drafts.items() if id == gone]:
         del drafts[name]
     loaded.clear()
+
+
+def publish(repo, creators, license=None, fields=None, **more):
+    record = load(repo)
+    if not record["draft"]:
+        raise ValueError(f"{repo} is published already")
+    found = ask("GET", record["url"]).json()
+    people = []
+    for name in creators:
+        # "Family, Given" is a person, any other name an organisation.
+        if ", " in name:
+            family, given = name.split(", ", 1)
+            who = {"type": "personal", "family_name": family, "given_name": given}
+        else:
+            who = {"type": "organizational", "name": name}
+        people.append({"person_or_org": who})
+    found["metadata"]["creators"] = people
+    if license:
+        found["metadata"]["rights"] = [{"id": license}]
+    # Every other field has the name the site gives it: "section.name", or plainly the name of a metadata field.
+    for name, value in ((fields or {}) | more).items():
+        section, _, key = name.rpartition(".")
+        found[section or "metadata"][key] = value
+    try:
+        saved = ask("PUT", record["url"], json=found).json()
+    except httpx2.HTTPStatusError as error:
+        if error.response.status_code != 400:
+            raise
+        # A value the site does not know is refused at once, with a message that says which.
+        raise ValueError(f"{repo} was not saved. {error.response.json()['message']}") from None
+    if saved.get("errors"):
+        missing = [f"{error['field']}: {' '.join(error['messages'])}" for error in saved["errors"]]
+        raise ValueError(f"{repo} cannot be published yet. {'; '.join(missing)}")
+    published = ask("POST", f"{record['url']}/actions/publish", timeout=60).json()
+    loaded.clear()
+    # A site that gives no DOI still gives the record its id.
+    doi = published["pids"].get("doi")
+    return doi["identifier"] if doi else published["id"]

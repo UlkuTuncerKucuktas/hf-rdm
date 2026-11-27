@@ -1,6 +1,6 @@
 # hf-rdm
 
-Read records of InvenioRDM repositories, such as Aperta and Zenodo, and upload into drafts there, with the unchanged Hugging Face libraries.
+Read records of InvenioRDM repositories, such as Aperta and Zenodo, and upload and publish there, with the unchanged Hugging Face libraries.
 
 ```bash
 pip install .
@@ -44,6 +44,25 @@ tokenizer.push_to_hub("sandbox/my-bert")
 
 A file waits in the folder `hf-rdm` of the Hugging Face cache until its commit, so an upload needs that much free disk. A commit is not all or nothing: if it stops half way, the draft keeps what arrived, and the same call again sends the files once more from that folder.
 
-Publishing is not built yet, so a draft stays a draft.
+Publishing is a call of its own, because it cannot be taken back:
+
+```python
+import hf_rdm
+
+hf_rdm.publish("sandbox/my-bert", creators=["Yılmaz, Ayşe"], license="cc-by-4.0", publisher="Zenodo")
+```
+
+It returns the DOI. A creator written as `Family, Given` is a person, any other name is an organisation. Every other field is given under the name the repository itself uses, and when one is missing the repository says which. A name that is not a Python word goes in `fields`. Aperta, for example, also asks for a science branch:
+
+```python
+hf_rdm.publish(
+    "aperta/my-bert",
+    creators=["Yılmaz, Ayşe"],
+    publisher="Aperta",
+    fields={"custom_fields.aperta:science_branches": [{"id": "sub_991"}]},
+)
+```
+
+A published record takes no more files.
 
 The tests read from Aperta, Zenodo, TU Wien and the Hub: `pip install pytest transformers datasets`, then `HF_RDM=1 pytest`. With a token for `https://sandbox.zenodo.org` in `HF_RDM_TOKENS`, they also fill drafts there and discard them.

@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "hf-rdm"
 version = "0.1.0"
-description = "Read records of InvenioRDM repositories such as Aperta and Zenodo, and upload into drafts there, with the unchanged Hugging Face libraries"
+description = "Read records of InvenioRDM repositories such as Aperta and Zenodo, and upload and publish there, with the unchanged Hugging Face libraries"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["huggingface_hub>=2.5,<3", "httpx2>=2,<3"]

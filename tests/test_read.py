@@ -40,3 +40,8 @@ def test_a_tokenizer_from_zenodo():
 def test_a_csv_from_aperta():
     csv = "STI_Knowledge_Attitudes_Medical_Students_Data.csv"
     assert load_dataset("aperta/303981", data_files=csv, split="train").num_rows == 167
+
+
+def test_a_hub_model_while_the_switch_is_on():
+    tokenizer = AutoTokenizer.from_pretrained("hf-internal-testing/tiny-random-bert")
+    assert tokenizer("Merhaba Aperta")["input_ids"]

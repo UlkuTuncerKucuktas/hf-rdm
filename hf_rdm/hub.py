@@ -4,6 +4,7 @@ import re
 from urllib.parse import parse_qs
 
 import httpx2
+from huggingface_hub import get_session
 
 from . import invenio as repository
 
@@ -25,7 +26,7 @@ class Refused(Exception):
 def answer(request):
     repo = named(request)
     if repo is None or not repository.owns(repo):
-        return Refused(404, "RepoNotFound", f"hf-rdm knows no repository for {request.url}").response
+        return to_the_hub(request)
     method, path = request.method, request.url.path
     try:
         if method == "GET" and (found := re.fullmatch(INFO, path)):
@@ -54,11 +55,26 @@ def answer(request):
     return Refused(405, "", f"hf-rdm only reads, it has no answer to {method} {path}").response
 
 
+def to_the_hub(request):
+    session = get_session()
+    host = request.url.host.replace("hf-rdm.invalid", "huggingface.co")
+    # The Host header would still name the made-up address.
+    headers = [(name, value) for name, value in request.headers.raw if name.lower() != b"host"]
+    forwarded = session.build_request(
+        request.method,
+        request.url.copy_with(host=host),
+        headers=headers,
+        content=request.read(),
+        extensions=request.extensions,
+    )
+    return session.send(forwarded, stream=True, follow_redirects=False)
+
+
 def named(request):
     # datasets asks the dataset viewer about a repo in the query.
     if "dataset" in request.url.params:
         return request.url.params["dataset"]
-    found = re.match(rf"/(?:api/)?(?:(?:models|datasets)/)?({REPO})", request.url.path)
+    found = re.match(rf"/(?:api/)?(?:(?:models|datasets|spaces|kernels)/)?({REPO})", request.url.path)
     if found:
         return found[1]
 

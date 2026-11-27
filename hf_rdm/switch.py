@@ -10,6 +10,8 @@ def on():
     # An address that exists only inside this process. A process without this package
     # that inherits it cannot resolve it, so a Hub token never goes anywhere.
     os.environ["HF_ENDPOINT"] = "https://hf-rdm.invalid"
+    # Xet's own client would ask that address for its next token, in the middle of a long download.
+    os.environ["HF_HUB_DISABLE_XET"] = "1"
     sys.meta_path.insert(0, waiting)
 
 

@@ -5,7 +5,7 @@ Keep models and datasets in an InvenioRDM repository, such as Aperta or Zenodo, 
 ## 1. Install
 
 ```bash
-pip install git+https://github.com/UlkuTuncerKucuktas/hf-rdm
+pip install hf-rdm
 export HF_RDM=1
 ```
 
